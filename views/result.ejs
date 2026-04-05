@@ -1,0 +1,333 @@
+<%- include('partials/header') %>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+<div class="max-w-6xl mx-auto px-4 py-8 relative">
+    <div class="mb-6 flex justify-between items-end border-b border-gray-200 pb-4">
+        <div>
+            <h2 class="text-3xl font-bold text-navy-900">Route Analysis</h2>
+            <p class="text-gray-500 flex items-center mt-2">
+                <span class="font-semibold px-2 py-1 bg-gray-100 rounded text-gray-800"><%= routeData.source %></span>
+                <span class="mx-2">➔</span>
+                <span class="font-semibold px-2 py-1 bg-gray-100 rounded text-gray-800"><%= routeData.destination %></span>
+                <span class="ml-4 text-sm bg-blue-100 text-blue-800 px-2 rounded-full"><%= routeData.mode %></span>
+            </p>
+        </div>
+        
+        <div class="flex space-x-3">
+            <button onclick="openModal('modal-travel-summary')" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2 px-4 rounded shadow transition">
+                Travel Summary
+            </button>
+            <form action="/continue" method="POST">
+                <button type="submit" class="bg-gray-600 hover:bg-gray-700 text-white font-medium py-2 px-4 rounded shadow transition">
+                    Continue Journey
+                </button>
+            </form>
+            <a href="/final-report" class="bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded shadow transition">
+                Finalize Journey
+            </a>
+        </div>
+    </div>
+
+    <% if (routeData.pathFound) { %>
+        <!-- Interactive Danger Map (Hero Feature) -->
+        <div class="mt-4 mb-8 border border-slate-700 rounded-xl overflow-hidden shadow-2xl relative">
+            <div class="bg-slate-900 text-white px-5 py-3 flex justify-between items-center border-b border-slate-800">
+                <h3 class="font-bold text-xl flex items-center"><span class="mr-3 text-2xl">🗺️</span> Interactive Danger Map</h3>
+                <span class="text-xs font-bold text-emerald-400 bg-emerald-900/40 border border-emerald-500/30 px-3 py-1 rounded-full animate-pulse tracking-wide uppercase shadow-[0_0_10px_rgba(16,185,129,0.3)]">Live Telemetry Active</span>
+            </div>
+            <div id="dangerMap" class="w-full h-[550px] z-10 bg-slate-800"></div>
+        </div>
+
+        <!-- Direct Route: Risk Gauges -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
+            <!-- Political Risk -->
+            <div class="bg-white p-6 rounded-lg shadow-md border-t-4 border-red-500 flex flex-col justify-between">
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-700 mb-2">Political Risk</h3>
+                    <div class="text-4xl font-bold <%= routeData.risks.factors.political > 30 ? 'text-red-500' : 'text-green-500' %> mb-2">
+                        <%= routeData.risks.factors.political %>%
+                    </div>
+                    <p class="text-sm font-medium text-gray-600 mb-4 bg-gray-50 p-2 rounded"><%= routeData.risks.summaries.political %></p>
+                </div>
+                <button onclick="openModal('modal-political')" class="text-blue-600 hover:underline text-sm font-medium self-start mt-2">Know More</button>
+            </div>
+            
+            <!-- Crime Risk -->
+            <div class="bg-white p-6 rounded-lg shadow-md border-t-4 border-yellow-500 flex flex-col justify-between">
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-700 mb-2">Crime & Safety</h3>
+                    <div class="text-4xl font-bold <%= routeData.risks.factors.crime > 30 ? 'text-yellow-600' : 'text-green-500' %> mb-2">
+                        <%= routeData.risks.factors.crime %>%
+                    </div>
+                    <p class="text-sm font-medium text-gray-600 mb-4 bg-gray-50 p-2 rounded"><%= routeData.risks.summaries.crime %></p>
+                </div>
+                <button onclick="openModal('modal-crime')" class="text-blue-600 hover:underline text-sm font-medium self-start mt-2">Know More</button>
+            </div>
+            
+            <!-- Weather Risk -->
+            <div class="bg-white p-6 rounded-lg shadow-md border-t-4 border-blue-400 flex flex-col justify-between">
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-700 mb-2">Weather Risk</h3>
+                    <div class="text-4xl font-bold text-blue-500 mb-2">
+                        <%= routeData.risks.factors.weather %>%
+                    </div>
+                    <p class="text-sm font-medium text-gray-600 mb-4 bg-gray-50 p-2 rounded"><%= routeData.risks.summaries.weather %></p>
+                </div>
+                <button onclick="openModal('modal-weather')" class="text-blue-600 hover:underline text-sm font-medium self-start mt-2">Know More</button>
+            </div>
+        </div>
+
+        <!-- Travel Summary Modal -->
+        <div id="modal-travel-summary" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-70 backdrop-blur-sm">
+            <div class="bg-slate-900 rounded-xl max-w-2xl w-full m-4 relative shadow-2xl overflow-hidden border border-slate-700">
+                <button onclick="closeModal('modal-travel-summary')" class="absolute top-4 right-4 text-slate-400 hover:text-white font-bold text-xl">X</button>
+                <div class="bg-slate-800 p-6 border-b border-slate-700">
+                    <h3 class="text-2xl font-bold text-white">Aggregated Travel Summary</h3>
+                </div>
+                <div class="p-6 max-h-[70vh] overflow-y-auto">
+                    <% if (journeyLegs && journeyLegs.length > 0) { %>
+                        <div class="space-y-4">
+                            <% let totalDist = 0; let totalHrs = 0; %>
+                            <% journeyLegs.forEach((leg, index) => { %>
+                                <% totalDist += leg.distanceKm || 0; totalHrs += leg.durationHrs || 0; %>
+                                <div class="bg-slate-800 p-4 rounded-lg flex justify-between items-center border border-slate-700">
+                                    <div>
+                                        <h4 class="text-white font-semibold flex items-center gap-2">
+                                            <span class="text-slate-400 text-sm">Leg <%= index + 1 %>:</span>
+                                            <%= leg.source %> <span class="text-indigo-400">➔</span> <%= leg.destination %>
+                                        </h4>
+                                        <p class="text-slate-400 text-sm mt-1">Through <%= leg.mode %> <span class="mx-2">•</span> <%= leg.distanceKm ? leg.distanceKm + ' km' : 'Distance Unknown' %> <span class="mx-2">•</span> <%= leg.durationHrs ? leg.durationHrs + ' hrs' : 'Time Unknown' %></p>
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="text-indigo-300 font-medium bg-indigo-900/30 px-3 py-1 rounded-full text-sm">Completed</span>
+                                    </div>
+                                </div>
+                            <% }) %>
+                            <div class="mt-4 bg-indigo-900/40 p-4 rounded-lg border border-indigo-500/30 flex justify-between items-center">
+                                 <div>
+                                      <p class="text-white font-bold text-lg">Total Progression</p>
+                                      <p class="text-indigo-300 text-sm">Accumulated routing intelligence for PDF</p>
+                                 </div>
+                                 <div class="text-right">
+                                      <p class="text-3xl font-black text-white"><%= totalDist %> <span class="text-lg text-indigo-400">km</span></p>
+                                      <p class="text-indigo-300 text-sm"><%= totalHrs %> Hours Transited</p>
+                                 </div>
+                            </div>
+                        </div>
+                    <% } else { %>
+                        <p class="text-slate-400 italic text-center py-6">No localized history active in this session yet.</p>
+                    <% } %>
+                    <div class="mt-6 pt-4 border-t border-slate-700">
+                         <p class="text-slate-300 text-sm">This summarizes all cached transit segments evaluated in your multi-leg progression prior to PDF generation.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <% 
+            const categories = [
+                { id: 'political', title: 'Political Insight', icon: '🏛️', obj: routeData.risks.subFactors.political, src: routeData.risks.liveReasons.political },
+                { id: 'crime', title: 'Crime & Safety', icon: '🔒', obj: routeData.risks.subFactors.crime, src: routeData.risks.liveReasons.crime },
+                { id: 'weather', title: 'Weather Environment', icon: '🌦️', obj: routeData.risks.subFactors.weather, src: routeData.risks.liveReasons.weather }
+            ];
+        %>
+        
+        <!-- Generated Dynamic Premium Dark Modals -->
+        <% categories.forEach(cat => { %>
+        <div id="modal-<%= cat.id %>" class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-black bg-opacity-80 backdrop-blur-sm">
+            <div class="bg-slate-900 rounded-xl p-8 max-w-3xl w-full m-4 relative shadow-2xl max-h-[90vh] overflow-y-auto border border-slate-700 custom-scrollbar">
+                <button onclick="closeModal('modal-<%= cat.id %>')" class="absolute top-4 right-4 text-slate-500 hover:text-white font-bold text-xl">X</button>
+                
+                <!-- Main Header -->
+                <h3 class="text-2xl font-bold text-white mb-3 flex items-center border-b border-slate-700 pb-4">
+                    <span class="mr-3 text-3xl"><%= cat.icon %></span> <%= cat.title %>
+                </h3>
+                
+                <p class="text-slate-300 text-sm leading-relaxed mb-6"><%= routeData.risks.summaries[cat.id] %></p>
+                
+                <!-- Trend & Assessment Header -->
+                <div class="bg-slate-800 rounded-lg p-4 mb-6 border border-slate-700 flex justify-between items-center shadow-inner">
+                    <div>
+                        <p class="text-slate-400 text-xs uppercase tracking-wider mb-1">Risk Trend</p>
+                        <p class="text-blue-400 font-bold flex items-center">
+                            <span class="mr-2"><%= routeData.risks.riskTrends[cat.id] === 'Improving' ? '📉' : (routeData.risks.riskTrends[cat.id] === 'Stable' ? '➡️' : '📈') %></span> 
+                            <%= routeData.risks.riskTrends[cat.id] %>
+                        </p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-slate-400 text-xs uppercase tracking-wider mb-1">AI Assessment</p>
+                        <% const fVal = routeData.risks.factors[cat.id]; %>
+                        <p class="text-<%= fVal < 40 ? 'green' : (fVal < 70 ? 'yellow' : 'red') %>-500 font-bold">
+                            <%= fVal < 40 ? 'Low Risk' : (fVal < 70 ? 'Medium Risk' : 'High Risk') %> (<%= fVal %>/100)
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Animated Progress Bar Breakdown -->
+                <div class="bg-slate-800 rounded-lg border border-slate-700 overflow-hidden mb-6 shadow-inner">
+                    <div class="bg-slate-800/50 px-4 py-3 border-b border-slate-700">
+                        <p class="text-slate-300 text-xs uppercase tracking-wider font-semibold">Risk Factor Breakdown</p>
+                    </div>
+                    <div class="p-5 space-y-6">
+                        <% Object.keys(cat.obj).forEach(factor => { %>
+                            <% let val = cat.obj[factor]; %>
+                            <div>
+                                <div class="flex justify-between text-sm mb-2">
+                                    <span class="text-white font-medium capitalize"><%= factor.replace(/([A-Z])/g, ' $1').trim() %></span>
+                                    <span class="text-<%= val > 50 ? 'red' : 'green' %>-400 font-semibold"><%= val %>/100</span>
+                                </div>
+                                <div class="w-full bg-slate-700 rounded-full h-2">
+                                    <div class="bg-<%= val > 50 ? 'red' : 'green' %>-500 h-2 rounded-full transition-all duration-1000 ease-out" style="width: <%= val %>%"></div>
+                                </div>
+                            </div>
+                        <% }) %>
+                    </div>
+                </div>
+
+                <!-- Guidance Containers -->
+                <div class="space-y-4 mb-6">
+                    <div class="bg-slate-800 rounded-lg p-4 border border-slate-700 border-l-4 border-l-blue-500">
+                        <h4 class="text-blue-400 text-sm font-bold flex items-center mb-1"><span class="mr-2">📅</span> Best Time to Visit</h4>
+                        <p class="text-slate-300 text-sm"><%= routeData.risks.advice[cat.id].bestTime %></p>
+                    </div>
+                    <div class="bg-slate-800 rounded-lg p-4 border border-slate-700 border-l-4 border-l-red-500">
+                        <h4 class="text-red-400 text-sm font-bold flex items-center mb-1"><span class="mr-2">🚨</span> Emergency Tip</h4>
+                        <p class="text-slate-300 text-sm"><%= routeData.risks.advice[cat.id].emergency %></p>
+                    </div>
+                    <div class="bg-slate-800 rounded-lg p-4 border border-slate-700 border-l-4 border-l-yellow-500">
+                        <h4 class="text-yellow-400 text-sm font-bold flex items-center mb-1"><span class="mr-2">💡</span> AI Advice</h4>
+                        <p class="text-slate-300 text-sm"><%= routeData.risks.advice[cat.id].aiAdvice %></p>
+                    </div>
+                </div>
+
+                <!-- Real News Sourcing -->
+                <div class="bg-slate-800 rounded-lg border border-slate-700 overflow-hidden">
+                    <div class="bg-slate-800/50 px-4 py-3 border-b border-slate-700">
+                         <p class="text-slate-300 text-xs uppercase tracking-wider font-semibold">Live Analyzed Source Telemetry</p>
+                    </div>
+                    <div class="p-4">
+                        <ul class="space-y-3">
+                            <% cat.src.forEach(r => { %>
+                                <li class="text-sm text-slate-300 flex items-start">
+                                    <span class="mr-2 text-indigo-400 mt-1">▪</span>
+                                    <div>
+                                        <%= r.text %>
+                                        <% if (r.url) { %>
+                                            <a href="<%= r.url %>" target="_blank" class="text-blue-400 hover:text-blue-300 ml-2 font-medium text-xs">[EVALUATE SOURCE]</a>
+                                        <% } %>
+                                    </div>
+                                </li>
+                            <% }) %>
+                        </ul>
+                    </div>
+                </div>
+                
+            </div>
+        </div>
+        <% }) %>
+
+        <script>
+            function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+            function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+        </script>
+
+        <script>
+            document.addEventListener("DOMContentLoaded", function() {
+                if (!document.getElementById("dangerMap")) return;
+
+                const sLat = <%= routeData.sourceLoc.lat %>;
+                const sLon = <%= routeData.sourceLoc.lon %>;
+                const dLat = <%= routeData.destLoc.lat %>;
+                const dLon = <%= routeData.destLoc.lon %>;
+                
+                // Init Map
+                const map = L.map('dangerMap').setView([sLat, sLon], 6);
+                
+                // Dark Mode Base Map
+                L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                    attribution: '&copy; OpenStreetMap &copy; CartoDB',
+                    maxZoom: 19
+                }).addTo(map);
+
+                // Custom Start and End Markers
+                const startHtml = `<div style="background:#10b981; width:24px; height:24px; border-radius:50%; border:3px solid white; box-shadow: 0 0 15px rgba(16,185,129,0.9);"></div>`;
+                const endHtml = `<div style="background:#ef4444; width:24px; height:24px; border-radius:50%; border:3px solid white; box-shadow: 0 0 15px rgba(239,68,68,0.9);"></div>`;
+                
+                const startIcon = L.divIcon({ className: 'custom-pin', html: startHtml, iconSize: [24,24], iconAnchor: [12,12] });
+                const endIcon = L.divIcon({ className: 'custom-pin', html: endHtml, iconSize: [24,24], iconAnchor: [12,12] });
+
+                L.marker([sLat, sLon], {icon: startIcon}).addTo(map).bindPopup("<b class='text-emerald-600'>Start:</b> <%= routeData.source %>");
+                L.marker([dLat, dLon], {icon: endIcon}).addTo(map).bindPopup("<b class='text-red-600'>Destination:</b> <%= routeData.destination %>");
+
+                // Parse and Plot Danger Zones mathematically interpolated from Backend
+                const dangerZones = <%- JSON.stringify(routeData.risks.dangerZones) %>;
+                dangerZones.forEach(z => {
+                    let fill = z.color === 'red' ? '#ef4444' : (z.color === 'yellow' ? '#f59e0b' : (z.color === 'orange' ? '#f97316' : '#10b981'));
+                    let emoji = z.type === 'Weather' ? '🌪️' : (z.type === 'Crime' ? '🚨' : (z.type === 'Political' ? '🏛️' : '🛡️'));
+                    
+                    L.circle([z.lat, z.lon], {
+                        color: fill,
+                        fillColor: fill,
+                        fillOpacity: 0.35,
+                        radius: z.radius,
+                        weight: 2
+                    }).addTo(map).bindPopup(`<div class="p-2 min-w-[200px]"><h4 class="font-bold text-lg mb-1" style="color: ${fill};">${emoji} ${z.type} Warning</h4><p class="text-sm font-medium text-slate-700 m-0">${z.description}</p><span class="text-xs uppercase font-bold text-slate-500 mt-2 block">Risk Level: ${z.level}</span></div>`);
+                    
+                    // Add custom visual icon overlay if Severe Weather
+                    if (z.type === 'Weather') {
+                        const weatherIcon = L.divIcon({ className: 'weather-pin', html: "<div style='font-size: 28px; filter: drop-shadow(0px 0px 4px rgba(255,255,255,0.8));'>🌡️</div>", iconSize: [30,30], iconAnchor: [15,15] });
+                        L.marker([z.lat, z.lon], {icon: weatherIcon}).addTo(map);
+                    }
+                });
+
+                // Request exact Geometry from ORS for the Physical Route Polyline
+                const orsKey = "eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6IjdmMzgyZTYwZjg5NzRiMTA4NWUxYTViZTk5YmFjZWY2IiwiaCI6Im11cm11cjY0In0=";
+                const routingUrl = `https://api.openrouteservice.org/v2/directions/driving-car?api_key=${orsKey}&start=${sLon},${sLat}&end=${dLon},${dLat}`;
+                
+                fetch(routingUrl)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.features && data.features.length > 0) {
+                        const coords = data.features[0].geometry.coordinates; // comes as [lon, lat]
+                        const latLngs = coords.map(c => [c[1], c[0]]); // Leaflet needs [lat, lon]
+                        const routeLine = L.polyline(latLngs, {color: '#3b82f6', weight: 4, opacity: 0.9, dashArray: '1, 8'}).addTo(map);
+                        map.fitBounds(routeLine.getBounds(), { padding: [50, 50] });
+                    } else {
+                        map.fitBounds([ [sLat, sLon], [dLat, dLon] ], { padding: [50, 50] });
+                    }
+                })
+                .catch(err => {
+                    console.error("Leaflet routing fail:", err);
+                    L.polyline([[sLat, sLon], [dLat, dLon]], {color: '#64748b', weight: 4, opacity: 0.5}).addTo(map);
+                });
+            });
+        </script>
+
+    <% } else { %>
+        <!-- Indirect Route: Trigger Chatbot UI -->
+        <div class="bg-white p-10 rounded-xl shadow-lg text-center border border-gray-200 max-w-3xl mx-auto mt-8">
+            <h3 class="text-2xl font-bold text-gray-800 mb-4">Direct Path Validation Failed</h3>
+            <p class="text-gray-600 mb-8 text-lg">Our systematic geographical check could not verify a clear, continuous path between these specific locations. Our AI engine can suggest optimized highway routing alternatives below.</p>
+            
+            <div class="max-w-md mx-auto text-left mb-8" id="chatContainer"></div>
+            
+            <div class="flex flex-col sm:flex-row justify-center space-y-3 sm:space-y-0 sm:space-x-4">
+                <button id="triggerChatbotBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-8 rounded-lg shadow-md transition flex items-center justify-center text-lg">
+                    <svg class="w-6 h-6 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
+                    Simulate Alternatives
+                </button>
+                <a href="/reselect" class="bg-white hover:bg-gray-50 text-gray-800 font-semibold py-3 px-8 rounded-lg shadow-sm transition flex items-center justify-center border border-gray-300 text-lg">
+                    Reselect Locations
+                </a>
+            </div>
+        </div>
+        
+        <script>
+            window.routeAlternatives = <%- JSON.stringify(routeData.alternatives) %>;
+        </script>
+        <script src="/js/chatbot.js"></script>
+    <% } %>
+</div>
+
+<%- include('partials/footer') %>

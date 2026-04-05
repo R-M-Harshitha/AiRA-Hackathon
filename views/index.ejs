@@ -1,0 +1,30 @@
+<%- include('partials/header') %>
+
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center">
+    <h1 class="text-6xl font-black text-navy-900 tracking-tight mb-2">
+        Welcome to <span class="text-blue-600">AiRA</span>
+    </h1>
+    <h2 class="text-2xl font-bold tracking-widest text-slate-500 uppercase mt-2 mb-8">Predict. Prepare. Proceed.</h2>
+    <p class="text-xl text-gray-500 mb-10 max-w-2xl mx-auto">
+        Your state-of-the-art enterprise solution for intelligent, safe, and dynamic route planning.
+    </p>
+
+    <div class="flex justify-center space-x-6">
+        <a href="/plan" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-4 px-8 rounded-lg shadow-lg hover:shadow-xl transition transform hover:-translate-y-1">
+            Plan Safe Route
+        </a>
+        <a href="/contribute" class="bg-white hover:bg-gray-50 text-navy-900 border border-gray-200 font-semibold py-4 px-8 rounded-lg shadow hover:shadow-md transition">
+            Contribute Route Update
+        </a>
+    </div>
+
+    <!-- Hackathon mock success message -->
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        if(urlParams.get('success')) {
+            document.write('<div class="mt-8 p-4 bg-green-50 border border-green-200 text-green-700 rounded-md shadow-sm">Route update contributed successfully!</div>');
+        }
+    </script>
+</div>
+
+<%- include('partials/footer') %>

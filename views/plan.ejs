@@ -1,0 +1,97 @@
+<%- include('partials/header') %>
+
+<div class="max-w-2xl mx-auto px-4 py-12">
+    <div class="bg-white shadow-xl rounded-lg overflow-hidden border border-gray-100">
+        <div class="bg-navy-900 px-6 py-4">
+            <h2 class="text-2xl font-bold text-white">Plan Safe Route</h2>
+            <p class="text-blue-200 text-sm mt-1">Enter your journey details to analyze risks.</p>
+        </div>
+        
+        <form action="/plan" method="POST" class="px-6 py-8" id="routeForm">
+            <!-- Initial Fields -->
+            <div id="step1">
+                <div class="mb-5">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Source City</label>
+                    <input type="text" name="source" required class="w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500" placeholder="e.g. New York" value="<%= source || '' %>">
+                </div>
+                <div class="mb-5">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Destination City</label>
+                    <input type="text" name="destination" required class="w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500" placeholder="e.g. London">
+                </div>
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                    <input type="date" name="routeDate" required class="w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                
+                <div class="flex justify-end">
+                    <button type="button" id="proceedBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-6 rounded shadow transition">
+                        Proceed
+                    </button>
+                </div>
+            </div>
+
+            <!-- Hidden Mode of Transport section -->
+            <div id="step2" class="hidden mt-6 pt-6 border-t border-gray-200">
+                <h3 class="text-lg font-medium text-gray-900 mb-4">Select Mode of Transport</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+                    <label class="cursor-pointer">
+                        <input type="radio" name="transportMode" value="Bus" class="peer sr-only" required>
+                        <div class="text-center p-4 rounded-lg border-2 border-gray-200 hover:bg-gray-50 peer-checked:border-blue-500 peer-checked:bg-blue-50 transition">
+                            <span class="block text-lg font-semibold text-gray-700">Bus</span>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="transportMode" value="Train" class="peer sr-only">
+                        <div class="text-center p-4 rounded-lg border-2 border-gray-200 hover:bg-gray-50 peer-checked:border-blue-500 peer-checked:bg-blue-50 transition">
+                            <span class="block text-lg font-semibold text-gray-700">Train</span>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="transportMode" value="Private Vehicle" class="peer sr-only">
+                        <div class="text-center p-4 rounded-lg border-2 border-gray-200 hover:bg-gray-50 peer-checked:border-blue-500 peer-checked:bg-blue-50 transition">
+                            <span class="block text-lg font-semibold text-gray-700">Private Vehicle</span>
+                        </div>
+                    </label>
+                </div>
+                
+                <div class="flex justify-between items-center">
+                    <button type="button" id="backBtn" class="text-gray-500 hover:text-gray-700 font-medium">Back</button>
+                    <button type="submit" class="bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-8 rounded shadow transition">
+                        Analyze Route
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Smooth reveal logic
+    const step1 = document.getElementById('step1');
+    const step2 = document.getElementById('step2');
+    const proceedBtn = document.getElementById('proceedBtn');
+    const backBtn = document.getElementById('backBtn');
+    const sourceInput = document.querySelector('input[name="source"]');
+    const destInput = document.querySelector('input[name="destination"]');
+    const dateInput = document.querySelector('input[name="routeDate"]');
+
+    proceedBtn.addEventListener('click', () => {
+        if (!sourceInput.value || !destInput.value || !dateInput.value) {
+            alert('Please fill out Source, Destination, and Date first.');
+            return;
+        }
+        if (sourceInput.value.toLowerCase().trim() === destInput.value.toLowerCase().trim()) {
+            alert('Source and Destination cannot be the same city!');
+            return;
+        }
+        step1.classList.add('hidden');
+        step2.classList.remove('hidden');
+    });
+
+    backBtn.addEventListener('click', () => {
+        step2.classList.add('hidden');
+        step1.classList.remove('hidden');
+    });
+</script>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,43 @@
+<div id="ai-chat-widget" class="fixed bottom-6 right-6 z-50 flex flex-col items-end pointer-events-none">
+    
+    <!-- Chat Window -->
+    <div id="ai-chat-window" class="pointer-events-auto w-80 sm:w-96 bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col transition-all duration-300 transform scale-0 origin-bottom-right mb-4 border border-gray-200" style="height: 500px; max-height: 70vh;">
+        <!-- Header -->
+        <div class="bg-navy-900 text-white p-4 flex justify-between items-center shadow-md z-10">
+            <div class="flex items-center">
+                <svg class="w-6 h-6 mr-2 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                <h3 class="font-bold text-lg">AiRA Intelligence Assistant</h3>
+            </div>
+            <button id="close-chat-btn" class="text-gray-300 hover:text-white transition focus:outline-none">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        
+        <!-- Messages Area -->
+        <div id="ai-chat-messages" class="flex-1 p-4 overflow-y-auto bg-gray-50 flex flex-col space-y-4">
+            <!-- Initial Greeting -->
+            <div class="flex flex-col items-start">
+                <div class="bg-blue-100 text-blue-900 rounded-2xl rounded-tl-sm px-4 py-2 max-w-[85%] text-sm shadow-sm">
+                    Hi! I'm AiRA, your intelligent travel assistant. Ask me anything about your mapped journey, dangerous terrains, or general safety tips!
+                </div>
+            </div>
+        </div>
+        
+        <!-- Input Area -->
+        <div class="p-3 bg-white border-t border-gray-200">
+            <form id="ai-chat-form" class="flex items-center">
+                <input type="text" id="ai-chat-input" class="flex-1 bg-gray-100 border-none rounded-full px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Type a message..." autocomplete="off" required>
+                <button type="submit" id="ai-chat-submit" class="ml-2 bg-navy-900 hover:bg-blue-700 text-white rounded-full p-2 h-10 w-10 flex items-center justify-center transition focus:outline-none disabled:bg-gray-400">
+                    <svg class="w-5 h-5 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Floating Toggle Button -->
+    <button id="toggle-chat-btn" class="pointer-events-auto bg-navy-900 hover:bg-blue-600 text-white rounded-full h-14 w-14 flex items-center justify-center shadow-lg shadow-blue-500/30 transition-all duration-300 hover:scale-110 focus:outline-none focus:ring-4 focus:ring-blue-300 group">
+        <svg class="w-7 h-7 transform group-hover:-rotate-12 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
+    </button>
+</div>
+
+<script src="/js/floating-chat.js"></script>

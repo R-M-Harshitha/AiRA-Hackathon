@@ -1,0 +1,151 @@
+<%- include('partials/header') %>
+
+<div class="max-w-5xl mx-auto px-4 py-8">
+    <div class="flex justify-between items-center mb-8">
+        <h2 class="text-3xl font-bold text-navy-900">Final Full Journey Dossier</h2>
+        <div class="flex space-x-3">
+            <button onclick="openModal('modal-travel-summary')" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2 px-4 rounded shadow transition">
+                Travel Summary
+            </button>
+            <button id="downloadPdfBtn" class="bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded shadow flex items-center transition">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                Download PDF
+            </button>
+        </div>
+    </div>
+
+    <!-- Container for PDF rendering -->
+    <div id="pdfContent" class="bg-white p-8 border border-gray-200 shadow-sm rounded-lg mb-8">
+        <div class="text-center mb-8 border-b pb-6">
+            <h1 class="text-2xl font-bold text-navy-900">AiRA Intelligence Report</h1>
+            <p class="text-sm text-gray-500 mt-2">Generated dynamically on: <%= new Date().toLocaleDateString() %></p>
+        </div>
+
+        <% if (legs && legs.length > 0) { %>
+            <div class="space-y-10">
+                <% legs.forEach((leg, index) => { %>
+                    <div class="border border-gray-300 rounded-md p-6 bg-gray-50 relative shadow-sm">
+                        <span class="absolute top-0 right-0 bg-navy-900 text-white text-xs font-bold px-3 py-1 rounded-bl-lg rounded-tr-md">Leg <%= index + 1 %></span>
+                        
+                        <div class="grid grid-cols-2 gap-4 mb-6">
+                            <div>
+                                <p class="text-xs text-gray-500 uppercase tracking-wider">Source</p>
+                                <p class="font-bold text-lg text-gray-800"><%= leg.source %></p>
+                            </div>
+                            <div>
+                                <p class="text-xs text-gray-500 uppercase tracking-wider">Destination</p>
+                                <p class="font-bold text-lg text-gray-800"><%= leg.destination %></p>
+                            </div>
+                            <div>
+                                <p class="text-xs text-gray-500 uppercase tracking-wider">Date</p>
+                                <p class="font-medium text-gray-700"><%= leg.date %></p>
+                            </div>
+                            <div>
+                                <p class="text-xs text-gray-500 uppercase tracking-wider">Mode of Transit</p>
+                                <p class="font-medium text-gray-700"><%= leg.mode %></p>
+                            </div>
+                        </div>
+
+                        <% if (leg.risks) { %>
+                            <div class="border-t border-gray-200 pt-4">
+                                <h4 class="text-lg font-bold text-gray-800 mb-3">Live Risk Assessment Details:</h4>
+                                
+                                <div class="mb-4">
+                                    <h5 class="font-bold text-red-600 text-sm uppercase">Political Risk (<%= leg.risks.factors.political %>%)</h5>
+                                    <ul class="list-disc pl-5 mt-1 text-sm text-gray-700 bg-white p-2 rounded border border-gray-100">
+                                        <% leg.risks.staticReasons.political.forEach(r => { %> <li><%= r %></li> <% }) %>
+                                        <% leg.risks.liveReasons.political.forEach(r => { %> <li><%= r.text %></li> <% }) %>
+                                    </ul>
+                                </div>
+
+                                <div class="mb-4">
+                                    <h5 class="font-bold text-yellow-600 text-sm uppercase">Crime & Safety (<%= leg.risks.factors.crime %>%)</h5>
+                                    <ul class="list-disc pl-5 mt-1 text-sm text-gray-700 bg-white p-2 rounded border border-gray-100">
+                                        <% leg.risks.staticReasons.crime.forEach(r => { %> <li><%= r %></li> <% }) %>
+                                        <% leg.risks.liveReasons.crime.forEach(r => { %> <li><%= r.text %></li> <% }) %>
+                                    </ul>
+                                </div>
+
+                                <div class="mb-4">
+                                    <h5 class="font-bold text-blue-500 text-sm uppercase">Weather & Environment (<%= leg.risks.factors.weather %>%)</h5>
+                                    <ul class="list-disc pl-5 mt-1 text-sm text-gray-700 bg-white p-2 rounded border border-gray-100">
+                                        <% leg.risks.staticReasons.weather.forEach(r => { %> <li><%= r %></li> <% }) %>
+                                        <% leg.risks.liveReasons.weather.forEach(r => { %> <li><%= r.text %></li> <% }) %>
+                                    </ul>
+                                </div>
+                            </div>
+                        <% } else if (leg.alternatives) { %>
+                            <div class="mt-6 pt-4 border-t">
+                                <span class="block font-bold text-gray-700 mb-2">Indirect Route - Required Interventions:</span>
+                                <ul class="text-sm list-disc pl-5 bg-white p-4 rounded border border-gray-200">
+                                    <% leg.alternatives.forEach(alt => { %>
+                                        <li class="mb-1"><span class="font-medium text-gray-800"><%= alt.leg %></span> (Est: <%= alt.distance %>, <%= alt.time %>)</li>
+                                    <% }) %>
+                                </ul>
+                            </div>
+                        <% } %>
+                    </div>
+                <% }) %>
+            </div>
+        <% } else { %>
+            <div class="text-center py-10 text-gray-500">
+                No active journey legs found. Start by planning and confirming a safe route!
+            </div>
+        <% } %>
+    </div>
+</div>
+
+<!-- Travel Summary Modal -->
+<div id="modal-travel-summary" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-70 backdrop-blur-sm">
+    <div class="bg-slate-900 rounded-xl max-w-2xl w-full m-4 relative shadow-2xl overflow-hidden border border-slate-700">
+        <button onclick="closeModal('modal-travel-summary')" class="absolute top-4 right-4 text-slate-400 hover:text-white font-bold text-xl">X</button>
+        <div class="bg-slate-800 p-6 border-b border-slate-700">
+            <h3 class="text-2xl font-bold text-white">Aggregated Travel Summary</h3>
+        </div>
+        <div class="p-6 max-h-[70vh] overflow-y-auto">
+            <% if (legs && legs.length > 0) { %>
+                <div class="space-y-4">
+                    <% let totalDist = 0; let totalHrs = 0; %>
+                    <% legs.forEach((leg, index) => { %>
+                        <% totalDist += leg.distanceKm || 0; totalHrs += leg.durationHrs || 0; %>
+                        <div class="bg-slate-800 p-4 rounded-lg flex justify-between items-center border border-slate-700">
+                            <div>
+                                <h4 class="text-white font-semibold flex items-center gap-2">
+                                    <span class="text-slate-400 text-sm">Leg <%= index + 1 %>:</span>
+                                    <%= leg.source %> <span class="text-indigo-400">➔</span> <%= leg.destination %>
+                                </h4>
+                                <p class="text-slate-400 text-sm mt-1">Through <%= leg.mode %> <span class="mx-2">•</span> <%= leg.distanceKm ? leg.distanceKm + ' km' : 'Distance Unknown' %> <span class="mx-2">•</span> <%= leg.durationHrs ? leg.durationHrs + ' hrs' : 'Time Unknown' %></p>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-indigo-300 font-medium bg-indigo-900/30 px-3 py-1 rounded-full text-sm">Completed</span>
+                            </div>
+                        </div>
+                    <% }) %>
+                    <div class="mt-4 bg-indigo-900/40 p-4 rounded-lg border border-indigo-500/30 flex justify-between items-center">
+                         <div>
+                              <p class="text-white font-bold text-lg">Total Progression</p>
+                              <p class="text-indigo-300 text-sm">Accumulated routing intelligence for PDF</p>
+                         </div>
+                         <div class="text-right">
+                              <p class="text-3xl font-black text-white"><%= totalDist %> <span class="text-lg text-indigo-400">km</span></p>
+                              <p class="text-indigo-300 text-sm"><%= totalHrs %> Hours Transited</p>
+                         </div>
+                    </div>
+                </div>
+            <% } else { %>
+                <p class="text-slate-400 italic text-center py-6">No localized history active in this session yet.</p>
+            <% } %>
+            <div class="mt-6 pt-4 border-t border-slate-700">
+                 <p class="text-slate-300 text-sm">This summarizes all cached transit segments evaluated in your multi-leg progression prior to PDF generation.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+</script>
+
+<script src="/js/pdfGenerator.js"></script>
+<%- include('partials/footer') %>
